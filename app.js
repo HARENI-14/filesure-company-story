@@ -10,31 +10,22 @@
 
   const $ = (id) => document.getElementById(id);
 
-  const fmtINR = (crore) =>
-    `₹${Number(crore).toFixed(2)} Cr`;
+  const fmtINR = (crore) => `₹${Number(crore).toFixed(2)} Cr`;
 
-  // Convert supported filing date formats into Date objects.
   const dateValue = (value) => {
     if (!value) return null;
 
     let m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-
-    if (m) {
-      return new Date(+m[1], +m[2] - 1, +m[3]);
-    }
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
 
     m = String(value).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-
-    if (m) {
-      return new Date(+m[3], +m[2] - 1, +m[1]);
-    }
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
 
     return null;
   };
 
   const dateLabel = (value) => {
     const d = dateValue(value);
-
     return d
       ? d.toLocaleDateString('en-IN', {
           day: '2-digit',
@@ -44,16 +35,13 @@
       : value || 'Date not supplied';
   };
 
-  // Convert all financial figures into crore.
   const moneyToCrore = (value, unit) => {
     if (unit === 'rupees') return value / 10000000;
     if (unit === 'lakhs') return value / 100;
     if (unit === 'crores') return value;
-
     return null;
   };
 
-  // Prevent HTML injection from supplied records.
   const escapeHTML = (s) =>
     String(s ?? '').replace(/[&<>"']/g, (c) => ({
       '&': '&amp;',
@@ -63,23 +51,56 @@
       "'": '&#39;'
     })[c]);
 
-  // Load the company filing JSON.
+  // Normalize duplicate filing references.
+  function filingKey(f) {
+    const normalizedDate =
+      dateValue(f.filed)?.toISOString().slice(0, 10) || f.filed || '';
+
+    return [
+      f.id,
+      f.form,
+      f.financial_year,
+      normalizedDate,
+      f.revenue,
+      f.profit,
+      f.unit,
+      f.note,
+      f.capital_inr,
+      f.shares,
+      f.raised_inr,
+      f.amount_inr,
+      f.lender,
+      f.name,
+      f.shareholders
+    ].join('|');
+  }
+
+  function getUniqueFilings() {
+    const seen = new Set();
+
+    return state.filings.filter((f) => {
+      const key = filingKey(f);
+
+      if (seen.has(key)) return false;
+
+      seen.add(key);
+      return true;
+    });
+  }
+
+  // Load company records.
   async function loadData() {
     try {
       const response = await fetch('./filings.json');
 
       if (!response.ok) {
-        throw new Error(
-          `Could not load filings (${response.status})`
-        );
+        throw new Error(`Could not load filings (${response.status})`);
       }
 
       const data = await response.json();
 
       if (!data || !Array.isArray(data.filings)) {
-        throw new Error(
-          'The JSON does not contain a valid filings array.'
-        );
+        throw new Error('The JSON does not contain a valid filings array.');
       }
 
       state.filings = data.filings;
@@ -108,46 +129,18 @@
           <div class="empty-state" style="margin:70px 0">
             <strong>We couldn't read the company records.</strong>
             <p>${escapeHTML(error.message)}</p>
-            <p>
-              Check that filings.json is in the same folder
-              as index.html and app.js.
-            </p>
+            <p>Check that filings.json is in the same folder as index.html and app.js.</p>
           </div>
         `;
       }
     }
   }
 
-  // Remove exact duplicate records and select the latest
-  // or revised account for each financial year.
+  // Build financial accounts.
   function buildAccounts() {
-    const seen = new Set();
-    const unique = [];
-
-    state.filings.forEach((f) => {
-      const normalizedDate =
-        dateValue(f.filed)?.toISOString().slice(0, 10)
-        || f.filed;
-
-      const key = [
-        f.id,
-        f.form,
-        f.financial_year,
-        normalizedDate,
-        f.revenue,
-        f.profit,
-        f.unit
-      ].join('|');
-
-      if (seen.has(key)) return;
-
-      seen.add(key);
-      unique.push(f);
-    });
-
     const grouped = new Map();
 
-    unique
+    getUniqueFilings()
       .filter((f) =>
         f.form === 'Accounts' &&
         f.financial_year &&
@@ -166,10 +159,7 @@
         if (
           !current ||
           (f.note === 'Revised' && current.note !== 'Revised') ||
-          (
-            f.note === current.note &&
-            newDate > currentDate
-          )
+          (f.note === current.note && newDate > currentDate)
         ) {
           grouped.set(f.financial_year, f);
         }
@@ -185,28 +175,23 @@
       .sort((a, b) => a.year.localeCompare(b.year));
   }
 
-  // Display the four summary cards.
+  // Summary cards.
   function renderMetrics() {
-    const latest =
-      state.accounts[state.accounts.length - 1];
+    const latest = state.accounts[state.accounts.length - 1];
 
     if (!latest) return;
 
     if ($('latestRevenue')) {
-      $('latestRevenue').textContent =
-        fmtINR(latest.revenue);
+      $('latestRevenue').textContent = fmtINR(latest.revenue);
     }
 
     if ($('latestProfit')) {
-      $('latestProfit').textContent =
-        fmtINR(latest.profit);
+      $('latestProfit').textContent = fmtINR(latest.profit);
     }
 
     if ($('latestMargin')) {
       $('latestMargin').textContent =
-        `${(
-          latest.profit / latest.revenue * 100
-        ).toFixed(1)}%`;
+        `${(latest.profit / latest.revenue * 100).toFixed(1)}%`;
     }
 
     if ($('revenueFoot')) {
@@ -215,17 +200,14 @@
     }
   }
 
-  // Draw the financial chart.
+  // Financial chart.
   function renderChart() {
     const observed = state.accounts;
 
     if (!observed.length || !$('financeChart')) return;
 
-    const firstYear =
-      Number(observed[0].year.slice(0, 4));
-
-    const lastYear =
-      Number(observed[observed.length - 1].year.slice(0, 4));
+    const firstYear = Number(observed[0].year.slice(0, 4));
+    const lastYear = Number(observed[observed.length - 1].year.slice(0, 4));
 
     const data = Array.from(
       { length: lastYear - firstYear + 1 },
@@ -233,8 +215,8 @@
         const year =
           `${firstYear + i}-${String(firstYear + i + 1).slice(-2)}`;
 
-        return observed.find(d => d.year === year)
-          || { year, missing: true };
+        return observed.find(d => d.year === year) ||
+          { year, missing: true };
       }
     );
 
@@ -275,12 +257,11 @@
       ).join('');
     }
 
-    const x = (i) =>
-      left + (
-        data.length <= 1
-          ? 0
-          : i * (width - left - right) / (data.length - 1)
-      );
+    const x = (i) => left + (
+      data.length <= 1
+        ? 0
+        : i * (width - left - right) / (data.length - 1)
+    );
 
     const y = (v) =>
       top + (height - top - bottom) * (1 - v / max);
@@ -290,20 +271,12 @@
 
     let markup = '';
 
-    // Horizontal grid lines.
     for (let i = 0; i <= ticks; i++) {
-      const yy =
-        top + (height - top - bottom) * i / ticks;
+      const yy = top + (height - top - bottom) * i / ticks;
 
       markup += `
-        <line
-          x1="0"
-          y1="${yy}"
-          x2="${width}"
-          y2="${yy}"
-          stroke="#edf0ed"
-          stroke-dasharray="3 5"
-        />
+        <line x1="0" y1="${yy}" x2="${width}" y2="${yy}"
+          stroke="#edf0ed" stroke-dasharray="3 5" />
       `;
     }
 
@@ -337,10 +310,9 @@
           return;
         }
 
-        const yy =
-          key === 'profit'
-            ? yProfit(d[key])
-            : y(d[key]);
+        const yy = key === 'profit'
+          ? yProfit(d[key])
+          : y(d[key]);
 
         segment.push([x(i), yy]);
 
@@ -351,12 +323,8 @@
             r="${key === 'revenue' ? 4.5 : 4}"
             fill="${color}"
             stroke="${stroke}"
-            stroke-width="1.2"
-          >
-            <title>
-              ${escapeHTML(d.year)}
-              ${key}: ${fmtINR(d[key])}
-            </title>
+            stroke-width="1.2">
+            <title>${escapeHTML(d.year)} ${key}: ${fmtINR(d[key])}</title>
           </circle>
         `;
       });
@@ -365,31 +333,19 @@
     }
 
     if (showRevenue) {
-      drawSeries(
-        'revenue',
-        '#236e50',
-        '#236e50',
-        3
-      );
+      drawSeries('revenue', '#236e50', '#236e50', 3);
     }
 
     if (showProfit) {
-      drawSeries(
-        'profit',
-        '#c4dc9d',
-        '#789a4e',
-        2.5,
-        '5 4'
-      );
+      drawSeries('profit', '#c4dc9d', '#789a4e', 2.5, '5 4');
     }
 
     svg.innerHTML = markup;
   }
 
-  // Create descriptions for filing events.
+  // Timeline event descriptions.
   function eventDescription(f) {
     switch (f.form) {
-
       case 'Incorporation':
         return `Company incorporated with authorised/paid-up capital recorded as ${
           new Intl.NumberFormat('en-IN', {
@@ -403,12 +359,8 @@
         const r = moneyToCrore(f.revenue, f.unit);
         const p = moneyToCrore(f.profit, f.unit);
 
-        return `Revenue ${fmtINR(r)} · ${
-          p < 0 ? 'Loss' : 'Profit'
-        } ${fmtINR(Math.abs(p))}${
-          f.note === 'Revised'
-            ? ' · Revised accounts'
-            : ''
+        return `Revenue ${fmtINR(r)} · ${p < 0 ? 'Loss' : 'Profit'} ${fmtINR(Math.abs(p))}${
+          f.note === 'Revised' ? ' · Revised accounts' : ''
         }.`;
       }
 
@@ -435,33 +387,18 @@
     }
   }
 
-  // Build the year-by-year timeline.
+  // Timeline: duplicates are removed before rendering.
   function renderTimeline() {
-    // Remove exact duplicate records before displaying the timeline.
-    const sorted = [...state.filings].sort((a, b) =>
-  (dateValue(a.filed)?.getTime() || 0) -
-  (dateValue(b.filed)?.getTime() || 0)
-);
-// Sort the unique records by filing date.
-const sorted = uniqueFilings.sort((a, b) =>
-  (dateValue(a.filed)?.getTime() || 0) -
-  (dateValue(b.filed)?.getTime() || 0)
-);
-// Sort the remaining records by filing date.
-const sorted = uniqueFilings.sort((a, b) =>
-  (dateValue(a.filed)?.getTime() || 0) -
-  (dateValue(b.filed)?.getTime() || 0)
-);
+    const uniqueFilings = getUniqueFilings();
 
-// Sort the unique records by filing date.
-const sorted = uniqueFilings.sort((a, b) =>
-  (dateValue(a.filed)?.getTime() || 0) -
-  (dateValue(b.filed)?.getTime() || 0)
-);
+    const sorted = [...uniqueFilings].sort((a, b) =>
+      (dateValue(a.filed)?.getTime() || 0) -
+      (dateValue(b.filed)?.getTime() || 0)
+    );
 
     const groups = new Map();
 
-    sorted.forEach(f => {
+    sorted.forEach((f) => {
       const d = dateValue(f.filed);
       const year = d ? d.getFullYear() : 'Undated';
 
@@ -473,8 +410,7 @@ const sorted = uniqueFilings.sort((a, b) =>
     });
 
     if ($('timelineCount')) {
-      $('timelineCount').textContent =
-        `${sorted.length} EVENTS`;
+      $('timelineCount').textContent = `${sorted.length} EVENTS`;
     }
 
     if (!$('timeline')) return;
@@ -485,66 +421,50 @@ const sorted = uniqueFilings.sort((a, b) =>
       return;
     }
 
-    $('timeline').innerHTML =
-      [...groups.entries()].map(([year, items]) => `
-        <div class="year-group">
-          <span class="year-dot"></span>
+    $('timeline').innerHTML = [...groups.entries()].map(([year, items]) => `
+      <div class="year-group">
+        <span class="year-dot"></span>
 
-          <div class="year-head">
-            <strong>${escapeHTML(year)}</strong>
-            <span>
-              ${items.length}
-              ${items.length === 1 ? 'FILING' : 'FILINGS'}
-            </span>
-          </div>
-
-          <div class="event-list">
-            ${items.map(f => `
-              <article class="event-card">
-
-                <div class="event-top">
-                  <span class="event-type">
-                    ${escapeHTML(f.form)}
-                  </span>
-
-                  <span class="event-date">
-                    ${escapeHTML(dateLabel(f.filed))}
-                  </span>
-                </div>
-
-                <h3>
-                  ${escapeHTML(
-                    f.financial_year
-                      ? `Financial year ${f.financial_year}`
-                      : f.form
-                  )}
-                </h3>
-
-                <p>${escapeHTML(eventDescription(f))}</p>
-
-                ${
-                  f.note === 'Revised'
-                    ? '<span class="tag revised">REVISED</span>'
-                    : ''
-                }
-
-                <div class="event-id">
-                  FILING REF · ${escapeHTML(f.id)}
-                </div>
-
-              </article>
-            `).join('')}
-          </div>
+        <div class="year-head">
+          <strong>${escapeHTML(year)}</strong>
+          <span>${items.length} ${items.length === 1 ? 'FILING' : 'FILINGS'}</span>
         </div>
-      `).join('');
+
+        <div class="event-list">
+          ${items.map(f => `
+            <article class="event-card">
+              <div class="event-top">
+                <span class="event-type">${escapeHTML(f.form)}</span>
+                <span class="event-date">${escapeHTML(dateLabel(f.filed))}</span>
+              </div>
+
+              <h3>${escapeHTML(
+                f.financial_year
+                  ? `Financial year ${f.financial_year}`
+                  : f.form
+              )}</h3>
+
+              <p>${escapeHTML(eventDescription(f))}</p>
+
+              ${f.note === 'Revised'
+                ? '<span class="tag revised">REVISED</span>'
+                : ''}
+
+              <div class="event-id">
+                FILING REF · ${escapeHTML(f.id)}
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
   }
 
-  // Identify possible data-quality issues.
+  // Data-quality checks.
   function renderSignals() {
     const f = state.filings;
     const issues = [];
 
-    // Duplicate filing reference.
     const duplicateGroups = new Map();
 
     f.forEach(x => {
@@ -557,26 +477,26 @@ const sorted = uniqueFilings.sort((a, b) =>
       duplicateGroups.get(x.id).push(x);
     });
 
-    const duplicate =
-      [...duplicateGroups.entries()].find(([, items]) =>
-        items.length > 1 &&
-        items.every(x =>
-          x.form === 'Accounts' &&
-          x.financial_year === '2018-19'
-        )
-      );
+    const duplicate = [...duplicateGroups.entries()].find(([, items]) =>
+      items.length > 1 &&
+      items.every(x =>
+        x.form === 'Accounts' &&
+        x.financial_year === '2018-19'
+      )
+    );
 
     if (duplicate) {
+      const [duplicateId] = duplicate;
+
       issues.push({
         kind: 'alert',
         icon: '⧉',
         severity: 'DUPLICATE',
         title: 'One filing reference appears twice',
-        body: `${duplicate[0]} is listed twice for FY 2018–19. The date formats differ, but the date and reported figures match. We count this as one account set.`
+        body: `${duplicateId} is listed twice for FY 2018–19. The date formats differ, but the date and reported figures match. We count this as one account set.`
       });
     }
 
-    // Revised financial accounts.
     const revised = f.filter(x =>
       x.form === 'Accounts' &&
       x.financial_year === '2021-22'
@@ -597,13 +517,11 @@ const sorted = uniqueFilings.sort((a, b) =>
       }
     }
 
-    // Loan chronology.
     const loan = f.find(x => x.form === 'Loan registered');
     const repaid = f.find(x => x.form === 'Loan repaid');
 
     if (
-      loan &&
-      repaid &&
+      loan && repaid &&
       dateValue(repaid.filed) &&
       dateValue(loan.filed) &&
       dateValue(repaid.filed) < dateValue(loan.filed)
@@ -617,10 +535,7 @@ const sorted = uniqueFilings.sort((a, b) =>
       });
     }
 
-    // Missing financial year.
-    const years = new Set(
-      state.accounts.map(x => x.year)
-    );
+    const years = new Set(state.accounts.map(x => x.year));
 
     if (!years.has('2020-21')) {
       issues.push({
@@ -632,7 +547,6 @@ const sorted = uniqueFilings.sort((a, b) =>
       });
     }
 
-    // Unusual revenue movement.
     const a = state.accounts.find(x => x.year === '2022-23');
     const b = state.accounts.find(x => x.year === '2023-24');
 
@@ -646,11 +560,8 @@ const sorted = uniqueFilings.sort((a, b) =>
       });
     }
 
-    // Different reported financial units.
     const mixed = new Set(
-      f
-        .filter(x => x.form === 'Accounts')
-        .map(x => x.unit)
+      f.filter(x => x.form === 'Accounts').map(x => x.unit)
     );
 
     if (mixed.size > 1) {
@@ -664,8 +575,7 @@ const sorted = uniqueFilings.sort((a, b) =>
     }
 
     if ($('issueCount')) {
-      $('issueCount').textContent =
-        `${issues.length} CHECKS`;
+      $('issueCount').textContent = `${issues.length} CHECKS`;
     }
 
     if (!$('signals')) return;
@@ -673,39 +583,30 @@ const sorted = uniqueFilings.sort((a, b) =>
     $('signals').innerHTML = issues.length
       ? issues.map(i => `
           <article class="signal-card">
-
             <div class="signal-icon ${i.kind}">
               ${i.icon}
             </div>
 
             <div class="signal-body">
-
               <div class="signal-head">
                 <h3>${escapeHTML(i.title)}</h3>
-                <span class="severity">
-                  ${escapeHTML(i.severity)}
-                </span>
+                <span class="severity">${escapeHTML(i.severity)}</span>
               </div>
 
               <p>${escapeHTML(i.body)}</p>
-
             </div>
           </article>
         `).join('')
       : '<div class="empty-state">No data-quality issues detected in the supplied records.</div>';
   }
 
-  // Chart buttons: Both, Revenue and Profit.
+  // Chart filter buttons.
   function setupChartButtons() {
-    const buttons =
-      document.querySelectorAll('.chart-tab');
+    const buttons = document.querySelectorAll('.chart-tab');
 
     buttons.forEach(button => {
       button.addEventListener('click', () => {
-
-        buttons.forEach(b =>
-          b.classList.remove('active')
-        );
+        buttons.forEach(b => b.classList.remove('active'));
 
         button.classList.add('active');
 
@@ -716,9 +617,7 @@ const sorted = uniqueFilings.sort((a, b) =>
     });
   }
 
-  // FIXED SOURCE BUTTON:
-  // Supports both id="sourceButton" and class="source-button".
-  // This prevents the null addEventListener error.
+  // Source records button.
   function setupSourceButton() {
     const sourceButton =
       document.querySelector('#sourceButton, .source-button');
@@ -739,14 +638,15 @@ const sorted = uniqueFilings.sort((a, b) =>
 
         toast.classList.add('show');
 
-        setTimeout(() => {
-          toast.classList.remove('show');
-        }, 2600);
+        setTimeout(
+          () => toast.classList.remove('show'),
+          2600
+        );
       }
     });
   }
 
-  // Start the application.
+  // Start application.
   setupChartButtons();
   setupSourceButton();
   loadData();
