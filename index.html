@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7f8fa" />
+  <meta name="description" content="A clear, evidence-led story of Tarangini Packaging Private Limited's company filings." />
+  <title>Tarangini Packaging — Company story | FileSure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="FileSure home"><span class="brand-mark">f</span><span>filesure</span><span class="brand-tag">RECORDS, MADE CLEAR</span></a>
+    <div class="top-actions"><span class="demo-pill"><i></i> DEMO COMPANY</span><a href="#methodology" class="top-link">How we read the data <span>↗</span></a></div>
+  </header>
+
+  <main id="top" class="shell">
+    <div class="breadcrumbs"><span>Companies</span><b>/</b><span>Private limited</span><b>/</b><strong>Company story</strong></div>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> COMPANY STORY <span class="eyebrow-line"></span> 2016 — 2025</div>
+        <h1>Tarangini Packaging<br><span>Private Limited</span></h1>
+        <p class="hero-sub">From incorporation to its latest accounts. Here's what the filings say about the company's journey.</p>
+        <div class="meta-row"><span class="meta-icon">▦</span> Incorporated 11 July 2016 <span class="meta-sep">·</span><span class="meta-icon">⌁</span> 2 founding directors</div>
+      </div>
+      <div class="hero-stamp"><div class="stamp-ring"><span>INDIA</span><strong>8+</strong><small>YEARS<br>ON RECORD</small></div><span class="stamp-caption">A filing-led overview</span></div>
+    </section>
+
+    <section class="metric-grid" aria-label="Latest reported figures">
+      <article class="metric-card metric-primary"><div class="metric-label">LATEST REVENUE <span class="metric-period">FY 2024–25</span></div><div class="metric-value" id="latestRevenue">—</div><div class="metric-foot"><span class="trend-icon">↗</span><span id="revenueFoot">Latest accounts filed 30 Oct 2025</span></div><div class="metric-watermark">₹</div></article>
+      <article class="metric-card"><div class="metric-label">LATEST PROFIT <span class="metric-period">FY 2024–25</span></div><div class="metric-value" id="latestProfit">—</div><div class="metric-foot"><span class="positive-dot"></span><span>Profit reported in latest accounts</span></div></article>
+      <article class="metric-card"><div class="metric-label">PROFIT MARGIN <span class="metric-period">FY 2024–25</span></div><div class="metric-value" id="latestMargin">—</div><div class="metric-foot"><span class="positive-dot"></span><span>Profit as a share of revenue</span></div></article>
+      <article class="metric-card"><div class="metric-label">FILINGS REVIEWED <span class="metric-period">ALL RECORDS</span></div><div class="metric-value" id="filingCount">—</div><div class="metric-foot"><span class="neutral-dot"></span><span id="filingFoot">Across company history</span></div></article>
+    </section>
+
+    <section class="section-block financial-section">
+      <div class="section-heading"><div><div class="eyebrow">THE NUMBERS</div><h2>Growth, with a few turns</h2><p>Revenue and profit from each available set of annual accounts.</p></div><div class="chart-controls" role="group" aria-label="Chart metric"><button class="chart-tab active" data-mode="both">Both</button><button class="chart-tab" data-mode="revenue">Revenue</button><button class="chart-tab" data-mode="profit">Profit</button></div></div>
+      <div class="chart-card">
+        <div class="chart-legend"><span><i class="legend-revenue"></i> Revenue</span><span><i class="legend-profit"></i> Profit</span><span class="chart-unit">₹ crore · revenue left scale / profit right scale</span></div>
+        <div class="chart-wrap"><div class="y-labels" id="yLabels"></div><div class="chart-main"><svg id="financeChart" viewBox="0 0 900 300" role="img" aria-label="Revenue and profit by financial year"></svg><div class="x-labels" id="xLabels"></div></div><div class="y-labels y-right" id="profitYLabels" aria-hidden="true"></div></div>
+        <div class="chart-note"><span class="note-symbol">i</span><span>FY 2023–24 is shown as filed (₹8.91 lakh). It has not been adjusted to match the surrounding years.</span></div>
+      </div>
+    </section>
+
+    <section class="section-block story-section">
+      <div class="section-heading"><div><div class="eyebrow">THE JOURNEY</div><h2>What happened, year by year</h2><p>Key events from the company's filings, in filing-date order.</p></div><div class="timeline-count" id="timelineCount">— EVENTS</div></div>
+      <div class="timeline" id="timeline"></div>
+    </section>
+
+    <section class="section-block signals-section">
+      <div class="section-heading"><div><div class="eyebrow">A CLOSER LOOK</div><h2>Things worth a second look</h2><p>Data quality checks that could change how this story is read.</p></div><div class="issue-count" id="issueCount">— CHECKS</div></div>
+      <div class="signals-grid" id="signals"></div>
+    </section>
+
+    <section class="section-block methodology" id="methodology">
+      <div class="method-intro"><div class="eyebrow">TRANSPARENT BY DESIGN</div><h2>How we handled<br>the records</h2><p>We preserve what was filed, make transformations visible, and flag uncertainty instead of guessing.</p><div class="method-badge"><span>✓</span> No silent corrections</div></div>
+      <div class="method-list">
+        <article><span class="method-number">01</span><div><h3>Standardised the units</h3><p>Converted rupees and lakhs to crore for comparison: ₹1 crore = 100 lakh = 10,000,000 rupees. Original reported values remain in the source JSON.</p></div></article>
+        <article><span class="method-number">02</span><div><h3>Kept the revised filing</h3><p>For FY 2021–22, used the filing marked “Revised” (₹4.129 crore revenue; ₹29.8 lakh profit) as the latest reported version. The earlier figures remain visible in the event history.</p></div></article>
+        <article><span class="method-number">03</span><div><h3>Collapsed an exact duplicate</h3><p>S1081 appears twice with the same date, year and financial values, but different date formatting. Counted it once for the story and flagged the duplicate reference.</p></div></article>
+        <article><span class="method-number">04</span><div><h3>Did not fill missing years</h3><p>No accounts filing was supplied for FY 2020–21. The chart leaves the gap empty; it does not interpolate or assume zero revenue.</p></div></article>
+        <article><span class="method-number">05</span><div><h3>Flagged unusual chronology and movement</h3><p>The loan repayment predates the loan registration in the supplied records. FY 2023–24 revenue is unusually low versus adjacent years. Both are shown as filed and require source-document verification.</p></div></article>
+      </div>
+    </section>
+
+    <a id="sourceButton" href="./filings.json" target="_blank" rel="noopener" class="source-button">View source records <span>↗</span></a>
+    <footer><span>© FileSure · Company stories</span><span>Illustrative data · Not a real company</span><a href="#top">Back to top ↑</a></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
