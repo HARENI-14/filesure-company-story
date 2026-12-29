@@ -439,7 +439,7 @@
   function renderTimeline() {
     // Remove exact duplicate records before displaying the timeline.
 
-// Remove exact duplicates before displaying timeline events.
+// Remove exact duplicate records before displaying the timeline.
 const seen = new Set();
 
 const uniqueFilings = state.filings.filter((f) => {
@@ -465,6 +465,11 @@ const uniqueFilings = state.filings.filter((f) => {
   return true;
 });
 
+// Sort the unique records by filing date.
+const sorted = uniqueFilings.sort((a, b) =>
+  (dateValue(a.filed)?.getTime() || 0) -
+  (dateValue(b.filed)?.getTime() || 0)
+);
 // Sort the remaining records by filing date.
 const sorted = uniqueFilings.sort((a, b) =>
   (dateValue(a.filed)?.getTime() || 0) -
