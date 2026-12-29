@@ -438,33 +438,10 @@
   // Build the year-by-year timeline.
   function renderTimeline() {
     // Remove exact duplicate records before displaying the timeline.
-
-// Remove exact duplicate records before displaying the timeline.
-const seen = new Set();
-
-const uniqueFilings = state.filings.filter((f) => {
-  const normalizedDate =
-    dateValue(f.filed)?.toISOString().slice(0, 10)
-    || f.filed;
-
-  const key = [
-    f.id,
-    f.form,
-    f.financial_year,
-    normalizedDate,
-    f.revenue,
-    f.profit,
-    f.unit
-  ].join('|');
-
-  if (seen.has(key)) {
-    return false;
-  }
-
-  seen.add(key);
-  return true;
-});
-
+    const sorted = [...state.filings].sort((a, b) =>
+  (dateValue(a.filed)?.getTime() || 0) -
+  (dateValue(b.filed)?.getTime() || 0)
+);
 // Sort the unique records by filing date.
 const sorted = uniqueFilings.sort((a, b) =>
   (dateValue(a.filed)?.getTime() || 0) -
